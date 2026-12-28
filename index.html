@@ -376,6 +376,7 @@ async function reply(){
     out={r:'a',...(qs[n]||e2('Great talking to you. Let’s stop here for today.','Foi ótimo conversar com você. Vamos parar por aqui hoje.'))}}
   k.failed=false;k.help=null;k.chat.push(out);keep();
   if(S.view==='session'&&k.stage===3){render();seeLast();if(prof().voice)say([{text:out.en}])}
+  else if(S.view==='session'&&k.stage===5&&!k.result)finish();
 }
 function send(){const k=S.sess,t=(k.draft||'').trim();if(!t||busy)return;micKill();k.chat.push({r:'u',en:t.slice(0,1500)});k.draft='';reply()}
 async function help(){
