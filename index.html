@@ -546,7 +546,7 @@ const stageViews=[
     k.shown&&heard&&verdict(c.en,heard),
     k.shown&&c.said&&ptCue&&h('p',{class:'soft'},L('Antes você disse: ','Before, you said: '),h('del',{lang:'en'},c.said)),
     h('div',{class:'row'},k.shown?[h('button',{class:'go',id:'hit',onclick:()=>done(true)},L('Acertei','I got it')),h('button',{id:'nope',onclick:()=>done(false)},L('Ainda não','Not yet')),h('button',{class:'sm',onclick:()=>say([{text:c.en}])},L('Ouvir','Listen'))]
-     :[h('button',{class:'go',id:'show',onclick:()=>{micKill();k.shown=true;render()}},L('Mostrar resposta','Show the answer')),!k.hint&&h('button',{id:'hint',onclick:()=>{k.hint=true;render()}},L('Dica','Hint'))])),
+     :[h('button',{class:'go',id:'show',onclick:()=>{const t=mic.on?mic.text:'';micKill();if(t)k.rev=t;k.shown=true;keep();render()}},L('Mostrar resposta','Show the answer')),!k.hint&&h('button',{id:'hint',onclick:()=>{k.hint=true;render()}},L('Dica','Hint'))])),
    count]},
  k=>{ // ouvir e ler
   const l=k.lesson,play=slow=>{say(l.d.map(x=>({text:x.en,voice:x.w?'airy':'buttery'})),slow)};
