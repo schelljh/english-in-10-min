@@ -310,11 +310,13 @@ function micLost(){meterStop();mic.on=false;mic.onEnd=mic.onText=null;
   if(dict&&mic.mode==='sr'){mic.mode='dict';note='O primeiro modo de voz não abriu. Toque no microfone outra vez.'}
   else{mic.mode='off';note='Microfone indisponível aqui. Digite a resposta e, se puder, fale em voz alta ao mesmo tempo.'}
   render()}
+// no Chrome do Android, cada trecho pode repetir o anterior por inteiro: fica só o mais completo
+const joinHeard=(parts,android=/Android/.test(navigator.userAgent))=>parts.reduce((a,x)=>{if(android&&a.length&&x.toLowerCase().startsWith(a.at(-1).toLowerCase()))a[a.length-1]=x;else a.push(x);return a},[]).join(' ');
 function listen(key,onText,onEnd){ // chamado direto do clique
   hush();note='';mic.key=key;mic.text='';mic.onText=onText;mic.onEnd=onEnd;
   if(mic.mode==='dict'){dictBase='';mic.on=true;dict.start().catch(e=>{if(e?.code==='dismissed'){meterStop();mic.on=false;render()}else micLost()});render();meterStart();return}
   const r=mic.rec=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;
-  r.onresult=ev=>{if(mic.rec!==r)return;mic.text=[...ev.results].map(x=>x[0].transcript.trim()).join(' ');mic.onText?.(mic.text)};
+  r.onresult=ev=>{if(mic.rec!==r)return;mic.text=joinHeard([...ev.results].map(x=>x[0].transcript.trim()).filter(Boolean));mic.onText?.(mic.text)};
   r.onerror=ev=>{if(mic.rec!==r||!mic.on)return;
     if(ev.error==='not-allowed'||ev.error==='service-not-allowed')micLost();
     else if(ev.error==='audio-capture')note='Nenhum microfone encontrado. Confira a conexão ou digite.';
