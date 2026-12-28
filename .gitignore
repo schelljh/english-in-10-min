@@ -1,0 +1,5 @@
+*.local.md
+.claude/
+.vscode/
+Thumbs.db
+.DS_Store
