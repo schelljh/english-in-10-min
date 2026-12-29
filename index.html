@@ -214,7 +214,7 @@ const builtin=i=>{const t=THEMES[i];return{title:t.title,role:t.role,scene:t.sce
 /* ---------- state ---------- */
 const S={view:'home',sess:null,pick:null,docs:{},pend:store.get('en10-pend')||{},status:'wait'};
 let col=null,loaded=false,busy=false,helping=false,speaking=false,note='';
-const prof=()=>({phase:1,since:null,rate:.9,voice:true,work:'',team:'',...(S.docs.profile||{})});
+const prof=()=>({phase:1,since:null,rate:.9,voice:true,ptFirst:true,work:'',team:'',...(S.docs.profile||{})});
 const list=k=>Object.entries(S.docs).filter(([,d])=>d&&d.kind===k).map(([id,d])=>({...d,id}));
 const sessions=()=>list('session').sort((a,b)=>a.at-b.at);
 const cards=()=>list('card').sort((a,b)=>b.at-a.at);
@@ -262,16 +262,23 @@ function hush(){try{tts?.stop()}catch{}try{window.speechSynthesis?.cancel()}catc
 function say(lines,slow){
   if(mic.on)micStop();
   const rate=Math.max(.7,prof().rate-(slow?.2:0));
-  if(tts){Promise.resolve(tts.speak(lines.map(l=>({text:l.text,voice:l.voice||'rounded',rate,language:'en'})))).catch(e=>{
+  if(tts){Promise.resolve(tts.speak(lines.map(l=>({text:l.text,voice:l.voice||'rounded',rate,language:l.lang||'en'})))).catch(e=>{
     if(e?.code==='rate_limited')toast('Muitos áudios seguidos. Espere um pouco e toque de novo.');
     else if(e?.code==='not_granted')toast('A voz está desligada para esta página. O texto continua na tela.')});return}
   const ss=window.speechSynthesis;
   if(!ss||!window.SpeechSynthesisUtterance){toast('Áudio indisponível aqui. Leia o texto em voz alta.');return}
-  ss.cancel();const vs=ss.getVoices().filter(v=>v.lang.startsWith('en'));
-  lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.text);u.lang='en-US';u.rate=rate;if(vs.length)u.voice=vs[l.voice==='airy'?vs.length-1:0];
+  ss.cancel();const all=ss.getVoices();
+  lines.forEach((l,i)=>{const u=new SpeechSynthesisUtterance(l.text),lang=l.lang||'en-US',vs=all.filter(v=>v.lang.startsWith(lang.slice(0,2))).sort((a,b)=>(b.lang===lang)-(a.lang===lang));u.lang=lang;u.rate=rate;if(vs.length)u.voice=vs[l.voice==='airy'?vs.length-1:0];
     if(i===lines.length-1)u.onend=()=>{speaking=false;paintStop()};ss.speak(u)});
   speaking=true;paintStop();
 }
+
+// português antes do inglês: automático só na fase 1; na fase 2, só pelo botão
+const ptAuto=()=>prof().phase===1&&prof().ptFirst;
+const ptLine=text=>({text,lang:'pt-BR'});
+const both=c=>[...(ptAuto()&&c.pt?[ptLine(c.pt)]:[]),{text:c.en}];
+const ptBtn=pt=>pt&&prof().phase<3?h('button',{class:'sm',onclick:()=>say([ptLine(pt)])},L('Ouvir em português','Listen in Portuguese')):null;
+function cuePt(){const k=S.sess,c=k?.stage===0&&!k.shown&&k.review[k.ri];if(c&&c.id&&c.pt&&ptAuto())say([ptLine(c.pt)])}
 
 /* ---------- voice in ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -471,7 +478,7 @@ function start(theme){
   const known=new Set(cards().map(c=>c.en)); // sem id = frase nova, ainda não ensinada
   for(const i of [theme,...THEMES.keys()])for(const x of [...THEMES[i].exps,...THEMES[i].pron])if(due.length<3&&!known.has(x.en)&&!due.some(d=>d.en===x.en))due.push({...x,said:''});
   S.sess={id:Date.now(),day:t,theme,stage:0,el:[0,0,0,0,0,0],paused:false,lesson:null,review:due,ri:0,shown:false,text:false,answer:null,pi:0,pron:[null,null],chat:[],draft:'',writing:'',help:null,result:null,saved:false};
-  S.view='session';note='';keep();render();scrollTo(0,0);getLesson();
+  S.view='session';note='';keep();render();scrollTo(0,0);cuePt();getLesson();
 }
 function go(n){const k=S.sess;hush();micKill();lookClose();note='';k.stage=n;
   if(n===3&&k.lesson&&!k.chat.length)k.chat.push({r:'a',...k.lesson.opener});
@@ -527,14 +534,14 @@ const stageViews=[
   const c=k.review[k.ri];
   if(!c)return[h('h1',{},L('Revisão feita','Review done')),h('p',{},L('Agora ouça um diálogo novo.','Now listen to a new dialogue.')),h('div',{class:'row'},nextBtn(L('Ir para o diálogo','Go to the dialogue'),1))];
   const w=c.en.split(' '),ptCue=c.pt&&(prof().phase<3||w.length<4),heard=k.rev||'';
-  const next=()=>{hush();micKill();note='';k.ri++;k.shown=k.hint=false;k.rev='';keep();render()};
+  const next=()=>{hush();micKill();note='';k.ri++;k.shown=k.hint=false;k.rev='';keep();render();cuePt()};
   const speak=micBox('rev',t=>{const e=$('heard');if(e)e.textContent=t},t=>{if(t){k.rev=t;keep()}}),said=h('p',{id:'heard',class:'soft',lang:'en'},heard);
   const count=h('p',{class:'soft small'},L(`Frase ${k.ri+1} de ${k.review.length}`,`Phrase ${k.ri+1} of ${k.review.length}`));
   if(!c.id){ // frase nova: ensina antes de cobrar
    const learn=()=>{if(!cards().some(x=>x.en===c.en))save('c'+Date.now(),{kind:'card',en:c.en,pt:c.pt,said:'',box:0,due:plus(dayOf(),1),at:Date.now()});next()};
    return[h('h1',{},L('Frase nova: ouça e repita','New phrase: listen and repeat')),
     h('div',{class:'panel'},tap(c.en,{class:'big'},heard?missed(c.en,heard):[]),prof().phase<3?h('p',{class:'pt'},c.pt):h('details',{},h('summary',{},'Em português'),h('p',{class:'pt'},c.pt)),
-     h('div',{class:'row'},h('button',{class:'go',id:'hear',onclick:()=>say([{text:c.en}])},L('Ouvir','Listen')),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},L('Mais devagar','Slower'))),
+     h('div',{class:'row'},h('button',{class:'go',id:'hear',onclick:()=>say(both(c))},L('Ouvir','Listen')),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},L('Mais devagar','Slower')),!ptAuto()&&ptBtn(c.pt)),
      speak,said,heard&&verdict(c.en,heard)),
     tapTip(),h('p',{class:'soft'},L('Não precisa decorar agora. A frase volta na revisão a partir de amanhã.','No need to memorize it now. It comes back in your review from tomorrow.')),
     h('div',{class:'row'},h('button',{class:'go',id:'learn',onclick:learn},L('Continuar','Continue'))),count]}
@@ -549,13 +556,13 @@ const stageViews=[
     k.shown&&heard&&verdict(c.en,heard),
     k.shown&&c.said&&ptCue&&h('p',{class:'soft'},L('Antes você disse: ','Before, you said: '),h('del',{lang:'en'},c.said)),
     h('div',{class:'row'},k.shown?[h('button',{class:'go',id:'hit',onclick:()=>done(true)},L('Acertei','I got it')),h('button',{id:'nope',onclick:()=>done(false)},L('Ainda não','Not yet')),h('button',{class:'sm',onclick:()=>say([{text:c.en}])},L('Ouvir','Listen'))]
-     :[h('button',{class:'go',id:'show',onclick:()=>{const t=mic.on?mic.text:'';micKill();if(t)k.rev=t;k.shown=true;keep();render()}},L('Mostrar resposta','Show the answer')),!k.hint&&h('button',{id:'hint',onclick:()=>{k.hint=true;render()}},L('Dica','Hint'))])),
+     :[h('button',{class:'go',id:'show',onclick:()=>{const t=mic.on?mic.text:'';micKill();if(t)k.rev=t;k.shown=true;keep();render()}},L('Mostrar resposta','Show the answer')),!k.hint&&h('button',{id:'hint',onclick:()=>{k.hint=true;render()}},L('Dica','Hint')),ptCue&&ptBtn(c.pt)])),
    count]},
  k=>{ // ouvir e ler
-  const l=k.lesson,play=slow=>{say(l.d.map(x=>({text:x.en,voice:x.w?'airy':'buttery'})),slow)};
+  const l=k.lesson,play=slow=>{say([...(ptAuto()&&!slow?[ptLine(l.scene.pt)]:[]),...l.d.map(x=>({text:x.en,voice:x.w?'airy':'buttery'}))],slow)};
   return[h('h1',{lang:'en'},l.title),k.lessonNote&&h('p',{class:'note'},k.lessonNote),h('div',{},tap(l.scene.en),tr(l.scene.pt)),
    h('p',{},L('Ouça uma vez sem ler. Depois mostre o texto e leia junto.','Listen once without reading. Then show the text and read along.')),
-   h('div',{class:'row'},h('button',{class:'go',id:'play',onclick:()=>play()},L('Ouvir o diálogo','Play the dialogue')),h('button',{id:'slow',onclick:()=>play(true)},L('Mais devagar','Slower')),h('button',{id:'txt',onclick:()=>{k.text=!k.text;render()}},k.text?L('Esconder texto','Hide the text'):L('Mostrar texto','Show the text'))),
+   h('div',{class:'row'},h('button',{class:'go',id:'play',onclick:()=>play()},L('Ouvir o diálogo','Play the dialogue')),h('button',{id:'slow',onclick:()=>play(true)},L('Mais devagar','Slower')),h('button',{id:'txt',onclick:()=>{k.text=!k.text;render()}},k.text?L('Esconder texto','Hide the text'):L('Mostrar texto','Show the text')),!ptAuto()&&ptBtn(l.scene.pt)),
    k.text&&h('div',{class:'panel'},l.d.map(x=>h('div',{class:'line'},h('b',{},l.names[x.w]),h('div',{},tap(x.en),tr(x.pt)))),tapTip()),
    h('div',{class:'stack'},h('h3',{lang:'en'},l.q.en),l.q.opts.map((o,i)=>h('button',{lang:'en',id:'o'+i,class:'opt'+(k.answer==null?'':i===l.q.a?' ok':i===k.answer?' no':''),disabled:k.answer!=null,onclick:()=>{k.answer=i;keep();render()}},o)),
     k.answer!=null&&h('p',{role:'status'},k.answer===l.q.a?L('Isso mesmo.','That’s right.'):L('Não foi essa. A resposta certa está em verde.','Not this one. The right answer is in green.'))),
@@ -565,7 +572,7 @@ const stageViews=[
   const c=k.lesson.pron[k.pi],heard=k.pron[k.pi];
   return[h('h1',{},L('Ouça e repita','Listen and repeat')),
    h('div',{class:'panel'},tap(c.en,{class:'big'},heard?missed(c.en,heard):[]),tr(c.pt),
-    h('div',{class:'row'},h('button',{class:heard?'':'go',id:'hear',onclick:()=>say([{text:c.en}])},L('Ouvir','Listen')),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},L('Mais devagar','Slower'))),
+    h('div',{class:'row'},h('button',{class:heard?'':'go',id:'hear',onclick:()=>say(both(c))},L('Ouvir','Listen')),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},L('Mais devagar','Slower')),!ptAuto()&&ptBtn(c.pt)),
     micBox('pron',t=>{const e=$('heard');if(e)e.textContent=t},t=>{if(t){k.pron[k.pi]=t;keep()}}),
     h('p',{id:'heard',class:'soft',lang:'en'},heard||''),
     heard&&verdict(c.en,heard)),
@@ -575,7 +582,7 @@ const stageViews=[
  k=>{ // conversar
   const l=k.lesson,ta=h('textarea',{id:'say',rows:2,lang:'en','aria-label':L('Sua resposta em inglês','Your answer in English'),placeholder:mic.mode==='off'?'Type your answer':'Speak or type your answer',value:k.draft,oninput:e=>{k.draft=e.target.value},onkeydown:e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}});
   return[h('h1',{lang:'en'},l.role),
-   h('div',{class:'chat'},k.chat.map(m=>h('div',{class:'msg'+(m.r==='u'?' u':'')},m.r==='a'?tap(m.en):h('p',{lang:'en'},m.en),m.r==='a'&&tr(m.pt),m.r==='a'&&h('button',{class:'sm',style:'margin-top:8px',onclick:()=>say([{text:m.en}],true)},L('Ouvir devagar','Listen slowly')))),
+   h('div',{class:'chat'},k.chat.map(m=>h('div',{class:'msg'+(m.r==='u'?' u':'')},m.r==='a'?tap(m.en):h('p',{lang:'en'},m.en),m.r==='a'&&tr(m.pt),m.r==='a'&&h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'sm',onclick:()=>say([{text:m.en}],true)},L('Ouvir devagar','Listen slowly')),ptBtn(m.pt)))),
     busy&&h('div',{class:'msg soft',role:'status'},L('Pensando na resposta. O tempo está parado.','Thinking. The clock is stopped.'))),
    k.help&&h('div',{class:'note'},h('p',{},k.help.hint),h('p',{lang:'en',style:'font-weight:700'},k.help.starter)),
    k.failed&&!busy?h('div',{class:'row'},h('button',{class:'go',id:'retry',onclick:()=>reply()},L('Tentar de novo','Try again')),h('button',{id:'off',onclick:()=>{k.offline=true;reply()}},L('Usar perguntas prontas','Use ready-made questions'))):
@@ -654,7 +661,8 @@ function homeView(){
     h('label',{},'Seu time na NFL',h('input',{id:'team',maxlength:60,disabled:off,value:p.team,placeholder:'Ex.: Green Bay Packers',onchange:e=>setProf({team:e.target.value.trim()})}),h('small',{},'Entra nas conversas de quarta e sábado.')),
     h('label',{},'Velocidade da voz',h('select',{id:'rate',disabled:off,value:String(p.rate),onchange:e=>setProf({rate:Number(e.target.value)})},[['0.75','Devagar'],['0.9','Confortável'],['1','Normal'],['1.15','Rápida']].map(([v,l])=>h('option',{value:v},l)))),
     h('label',{},'Fase do português',h('select',{id:'phase',disabled:off,value:String(p.phase),onchange:e=>{setProf({phase:Number(e.target.value),since:dayOf()});e.target.blur();render()}},PHASES.map((x,n)=>h('option',{value:String(n+1)},x.t+': '+x.d)))),
-    h('label',{class:'chk'},h('input',{type:'checkbox',id:'voice',disabled:off,checked:p.voice,onchange:e=>setProf({voice:e.target.checked})}),'Falar as respostas da conversa automaticamente')),
+    h('label',{class:'chk'},h('input',{type:'checkbox',id:'voice',disabled:off,checked:p.voice,onchange:e=>setProf({voice:e.target.checked})}),'Falar as respostas da conversa automaticamente'),
+    h('label',{class:'chk'},h('input',{type:'checkbox',id:'ptfirst',disabled:off,checked:p.ptFirst,onchange:e=>setProf({ptFirst:e.target.checked})}),'Ouvir português antes do inglês (fase 1)')),
    h('details',{style:'margin-top:22px'},h('summary',{},'Prompt do dia, para usar em outro chat'),h('pre',{id:'pr'},promptText(i)),h('button',{onclick:()=>navigator.clipboard.writeText(promptText(i)).then(()=>toast('Prompt copiado.'),()=>toast('Não consegui copiar. Selecione o texto e copie.'))},'Copiar prompt')),
    h('p',{class:'soft small',style:'margin-top:22px'},'As lições, respostas e correções são criadas pelo Claude e usam o limite do seu plano. A IA pode errar.')))]}
 
