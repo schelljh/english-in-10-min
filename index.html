@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Inglês em 10 minutos</title>
-<meta name="claude:search" content="Daily 10-minute English coach for Brazilian Portuguese speakers. Each session goes through review, listening, pronunciation, conversation with Claude by voice or text, writing and corrections. Themes: work meetings, job interviews and NFL. Shown as a green football field where the ball moves from Portuguese to English. Has a live microphone level meter and a word lookup. Language learning app, speaking practice, flashcards.">
+<meta name="claude:search" content="Daily 10-minute English coach for Brazilian Portuguese speakers. Each session goes through review, listening, pronunciation, conversation with Claude by voice or text, writing and corrections. Themes: work meetings, software development, job interviews and NFL, with a main and a secondary topic. Shown as a green football field where the ball moves from Portuguese to English. Has a live microphone level meter and a word lookup. Language learning app, speaking practice, flashcards.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Saira+Extra+Condensed:wght@700;800&display=swap">
 <style>
@@ -151,7 +151,7 @@ const PHASES=[
  {t:'Fase 3',d:'Português só nas correções',days:28,n:16},
  {t:'Fase 4',d:'Tudo em inglês, português só se você pedir'}];
 const e2=(en,pt)=>({en,pt});
-// índice = dia da semana (0 = domingo)
+// não mudar a ordem: as sessões salvas guardam o índice do tema
 const THEMES=[
 {day:'Dom',pt:'Revisão da semana',en:'review of the week: mix work meetings, job interviews and NFL talk',title:'A look back at the week',role:'Anna, a friendly coworker',names:['Anna','You'],
  scene:e2('You talk to a coworker about your week.','Você conversa com uma colega sobre a sua semana.'),
@@ -208,7 +208,31 @@ const THEMES=[
  exps:[e2('It’s a chance to move the ball.','É uma chance de avançar com a bola.'),e2('What happens if they make it?','O que acontece se conseguirem?')],
  pron:[e2('What happens if they make it?','O que acontece se conseguirem?'),e2('It’s a chance to move the ball.','É uma chance de avançar com a bola.')],
  qs:[e2('I’m new to football. How do teams score points?','Sou nova no futebol americano. Como os times marcam pontos?'),e2('What does the quarterback do?','O que o quarterback faz?'),e2('Why do they kick the ball sometimes?','Por que eles chutam a bola às vezes?'),e2('What should I watch in my first game?','No que devo prestar atenção no meu primeiro jogo?')],
- write:e2('Explain one football rule in simple words.','Explique uma regra do futebol americano com palavras simples.')}];
+ write:e2('Explain one football rule in simple words.','Explique uma regra do futebol americano com palavras simples.')},
+{pt:'Software: explicar um bug',en:'software development: explaining a bug, its cause and the fix to the team',title:'A bug in production',role:'Kevin, a QA analyst',names:['Kevin','Bruna'],
+ scene:e2('A tester asks you about a bug in the system.','Um analista de testes pergunta sobre um bug no sistema.'),
+ d:[[0,'I found a bug on the login screen.','Encontrei um bug na tela de login.'],[1,'What happens when you log in?','O que acontece quando você entra?'],[0,'The page freezes, and I get an error message.','A página trava, e recebo uma mensagem de erro.'],[1,'OK. I can reproduce it on my machine.','Certo. Consigo reproduzir na minha máquina.'],[0,'Do you know the cause?','Você sabe a causa?'],[1,'Not yet. I’ll check the logs and fix it today.','Ainda não. Vou olhar os logs e corrigir hoje.']],
+ q:['Where is the bug?',['On the login screen','In the report','On the payment page'],0],
+ exps:[e2('I can reproduce it on my machine.','Consigo reproduzir na minha máquina.'),e2('I’ll check the logs and fix it today.','Vou olhar os logs e corrigir hoje.')],
+ pron:[e2('I found a bug on the login screen.','Encontrei um bug na tela de login.'),e2('I can reproduce it on my machine.','Consigo reproduzir na minha máquina.')],
+ qs:[e2('Hi! I heard there is a bug. What is happening?','Oi! Soube que há um bug. O que está acontecendo?'),e2('Do you know what causes it?','Você sabe o que causa isso?'),e2('How are you going to fix it?','Como você vai corrigir?'),e2('When can I test it again?','Quando posso testar de novo?')],
+ write:e2('Describe a bug and its cause in one or two sentences.','Descreva um bug e a causa dele em uma ou duas frases.')},
+{pt:'Software: revisão de código',en:'software development: code review, asking for changes and explaining a technical choice',title:'Can you review my code?',role:'Rachel, a senior developer',names:['Rachel','Diego'],
+ scene:e2('A senior developer reviews your code with you.','Uma desenvolvedora sênior revisa o seu código com você.'),
+ d:[[0,'I reviewed your pull request this morning.','Revisei seu pull request hoje de manhã.'],[1,'Thanks. Did you find any problems?','Obrigado. Você encontrou algum problema?'],[0,'Just one. This function is too long.','Só um. Esta função está longa demais.'],[1,'You’re right. I’ll split it into two.','Você tem razão. Vou dividir em duas.'],[0,'And could you add a test for it?','E você pode adicionar um teste para ela?'],[1,'Sure. I’ll push the changes this afternoon.','Claro. Vou enviar as mudanças hoje à tarde.']],
+ q:['What is the problem with the function?',['It is too slow','It is too long','It has no name'],1],
+ exps:[e2('I’ll split it into two.','Vou dividir em duas.'),e2('I’ll push the changes this afternoon.','Vou enviar as mudanças hoje à tarde.')],
+ pron:[e2('Could you add a test for it?','Você pode adicionar um teste para ela?'),e2('I’ll push the changes this afternoon.','Vou enviar as mudanças hoje à tarde.')],
+ qs:[e2('Hi! What does your code change do?','Oi! O que a sua mudança no código faz?'),e2('Why did you choose this solution?','Por que você escolheu essa solução?'),e2('Did you write any tests?','Você escreveu algum teste?'),e2('What would you like to improve in this code?','O que você gostaria de melhorar neste código?')],
+ write:e2('Write a short, polite comment for a code review.','Escreva um comentário curto e educado para uma revisão de código.')},
+{pt:'Software: apresentar uma entrega',en:'software development: presenting a new feature in a demo meeting and answering questions',title:'The demo meeting',role:'Olivia, a product owner',names:['Olivia','Marcos'],
+ scene:e2('You show a new feature to the client team.','Você mostra uma funcionalidade nova à equipe do cliente.'),
+ d:[[0,'What are you going to show us today?','O que você vai nos mostrar hoje?'],[1,'I’m going to show you the new search page.','Vou mostrar a nova página de busca.'],[0,'What is different now?','O que está diferente agora?'],[1,'Now you can filter the results by date.','Agora você pode filtrar os resultados por data.'],[0,'That’s very useful. When does it go live?','Isso é muito útil. Quando entra no ar?'],[1,'It goes live next Monday.','Entra no ar na próxima segunda.']],
+ q:['What can users do now?',['Print the results','Share the page','Filter the results by date'],2],
+ exps:[e2('I’m going to show you the new search page.','Vou mostrar a nova página de busca.'),e2('It goes live next Monday.','Entra no ar na próxima segunda.')],
+ pron:[e2('Now you can filter the results by date.','Agora você pode filtrar os resultados por data.'),e2('It goes live next Monday.','Entra no ar na próxima segunda.')],
+ qs:[e2('Welcome! What are you going to show us?','Boas-vindas! O que você vai nos mostrar?'),e2('How does it help the users?','Como isso ajuda os usuários?'),e2('Was anything difficult to build?','Algo foi difícil de construir?'),e2('What is the next step?','Qual é o próximo passo?')],
+ write:e2('Present a new feature in one or two sentences.','Apresente uma funcionalidade nova em uma ou duas frases.')}];
 // resposta sugerida para cada pergunta pronta, na ordem de THEMES e de qs
 const SUGS=[
 [['It was busy, but I finished my tasks.','Foi corrida, mas terminei minhas tarefas.'],['I learned some new expressions in English.','Aprendi algumas expressões novas em inglês.'],['It was difficult to speak in a meeting.','Foi difícil falar em uma reunião.'],['I want to practice every day.','Quero praticar todos os dias.']],
@@ -217,7 +241,19 @@ const SUGS=[
 [['Yes, I do. I watch my team every week.','Sim, tenho. Assisto ao meu time toda semana.'],['I like the way they play.','Gosto do jeito como eles jogam.'],['It was a close game, and we won at the end.','Foi um jogo disputado, e ganhamos no fim.'],['I like the quarterback because he stays calm.','Gosto do quarterback porque ele fica calmo.']],
 [['I see your point, but I don’t agree.','Entendo seu ponto, mas não concordo.'],['Because we can have problems later.','Porque podemos ter problemas depois.'],['We can deliver the first part tomorrow.','Podemos entregar a primeira parte amanhã.'],['We can say that we need more time to test.','Podemos dizer que precisamos de mais tempo para testar.']],
 [['Yes. One of our reports was very slow.','Sim. Um dos nossos relatórios era muito lento.'],['First, I looked for the cause.','Primeiro, procurei a causa.'],['Yes, a coworker helped me with the tests.','Sim, um colega me ajudou com os testes.'],['The report became much faster.','O relatório ficou muito mais rápido.']],
-[['They score a touchdown when they reach the end zone.','Eles marcam um touchdown quando chegam à end zone.'],['The quarterback throws the ball to his teammates.','O quarterback lança a bola para os companheiros.'],['They kick the ball to score three points.','Eles chutam a bola para marcar três pontos.'],['Watch the quarterback and follow the ball.','Observe o quarterback e siga a bola.']]];
+[['They score a touchdown when they reach the end zone.','Eles marcam um touchdown quando chegam à end zone.'],['The quarterback throws the ball to his teammates.','O quarterback lança a bola para os companheiros.'],['They kick the ball to score three points.','Eles chutam a bola para marcar três pontos.'],['Watch the quarterback and follow the ball.','Observe o quarterback e siga a bola.']],
+[['The page freezes when users log in.','A página trava quando os usuários entram.'],['I think the problem is in the last update.','Acho que o problema está na última atualização.'],['I’m going to check the logs first.','Vou olhar os logs primeiro.'],['You can test it again tomorrow morning.','Você pode testar de novo amanhã de manhã.']],
+[['It fixes an error in the report.','Ela corrige um erro no relatório.'],['Because it is simple and easy to test.','Porque é simples e fácil de testar.'],['Yes, I wrote two tests for this function.','Sim, escrevi dois testes para esta função.'],['I would like to make this function shorter.','Eu gostaria de deixar esta função mais curta.']],
+[['I’m going to show you the new report screen.','Vou mostrar a nova tela de relatório.'],['They can find the information faster.','Eles conseguem achar a informação mais rápido.'],['Yes, the filters were difficult to build.','Sim, os filtros foram difíceis de construir.'],['The next step is to test it with real users.','O próximo passo é testar com usuários reais.']]];
+// tema principal: segunda a sexta; secundário: sábado; domingo: revisão
+const DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const AREAS={
+ work:{t:'Reuniões e desenvolvimento de software',pt:'reuniões de trabalho e desenvolvimento de software',en:'work meetings and software development',list:[1,7,4,8,9]},
+ interview:{t:'Entrevistas de emprego',pt:'entrevistas de emprego',en:'job interviews',list:[2,5]},
+ nfl:{t:'NFL',pt:'NFL',en:'NFL football',list:[3,6]}};
+const mainArea=()=>AREAS[prof().main]||AREAS.work,secondArea=()=>AREAS[prof().second]||AREAS.nfl;
+const themeFor=d=>{if(d===0)return 0;const l=d===6?secondArea().list:mainArea().list,week=Math.floor(gap('2024-01-01',dayOf())/7);return l[(d===6?week:d-1)%l.length]};
+const themeEn=i=>i===0?`review of the week: mostly ${mainArea().en}, with a little ${secondArea().en}`:THEMES[i].en;
 THEMES.forEach((t,i)=>{t.qs=t.qs.map((q,n)=>({...q,sug:e2(...SUGS[i][n])}))});
 const sugOf=o=>typeof o?.en==='string'&&o.en.trim()?{en:o.en.trim().slice(0,300),pt:typeof o.pt==='string'?o.pt.trim().slice(0,300):''}:null;
 const builtin=i=>{const t=THEMES[i];return{title:t.title,role:t.role,scene:t.scene,names:t.names,d:t.d.map(([w,en,pt])=>({w,en,pt})),q:{en:t.q[0],opts:t.q[1],a:t.q[2]},exps:t.exps,pron:t.pron,opener:t.qs[0],qs:t.qs,write:t.write,ai:false}};
@@ -225,7 +261,7 @@ const builtin=i=>{const t=THEMES[i];return{title:t.title,role:t.role,scene:t.sce
 /* ---------- state ---------- */
 const S={view:'home',sess:null,pick:null,docs:{},pend:store.get('en10-pend')||{},status:'wait'};
 let col=null,loaded=false,busy=false,helping=false,speaking=false,note='';
-const prof=()=>({phase:1,since:null,rate:.9,voice:true,ptFirst:true,work:'',team:'',...(S.docs.profile||{})});
+const prof=()=>({phase:1,since:null,rate:.9,voice:true,ptFirst:true,main:'work',second:'nfl',work:'',team:'',...(S.docs.profile||{})});
 const list=k=>Object.entries(S.docs).filter(([,d])=>d&&d.kind===k).map(([id,d])=>({...d,id}));
 const sessions=()=>list('session').sort((a,b)=>a.at-b.at);
 const cards=()=>list('card').sort((a,b)=>b.at-a.at);
@@ -351,12 +387,12 @@ async function ai(input){const s=await aiCap;if(!s)throw{code:'absent'};return s
 const why=e=>({absent:'A IA não está disponível nesta tela.',not_granted:'A página não tem permissão para usar a IA. Recarregue e permita para conversar com ela.',sampling_disabled:'A IA não está disponível nesta conta.',rate_limited:'Limite de uso atingido por agora. Tente mais tarde.',session_expired:'Entre de novo no claude.ai para continuar.'}[e?.code]||'A IA não respondeu. Tente de novo.');
 const LEVEL=['simple A2','A2-B1','solid B1','B1+'];
 function learner(){const p=prof(),a=avg(),i=Math.min(3,Math.max(0,p.phase-1+(a==null?0:a>=4.2?1:a<2.8?-1:0)));
-  return`The learner is a Brazilian Portuguese speaker. Use ${LEVEL[i]} English. Goals: speaking in work meetings and job interviews; loves NFL football.`+
+  return`The learner is a Brazilian Portuguese speaker. Use ${LEVEL[i]} English. Main goal: speaking about ${mainArea().en}. Secondary interest: ${secondArea().en}.`+
   (p.work?` Learner's job (data): ${JSON.stringify(p.work)}.`:'')+(p.team?` Favorite NFL team (data): ${JSON.stringify(p.team)}.`:'')}
 function lessonPrompt(i){
   const past=sessions().slice(-8).map(s=>s.title).filter(Boolean),errs=cards().slice(0,6).map(c=>c.en);
   return`${learner()}
-Create today's mini lesson. Theme: ${THEMES[i].en}.
+Create today's mini lesson. Theme: ${themeEn(i)}.
 Avoid repeating these scenarios: ${JSON.stringify(past)}. If natural, reuse one of these phrases the learner is studying: ${JSON.stringify(errs)}.
 Rules: natural spoken American English; short sentences (max 12 words); write numbers as words; Portuguese must be Brazilian. For NFL, use fictional games and correct rules; never state real results, statistics or news.
 Reply with only this JSON:
@@ -378,7 +414,7 @@ async function getLesson(){
 function chatInput(k){
   const l=k.lesson;
   return[{role:'user',content:`${learner()}
-You are ${l.role}. Scenario: ${l.scene.en} Theme: ${THEMES[k.theme].en}. Stay in character in a spoken conversation.
+You are ${l.role}. Scenario: ${l.scene.en} Theme: ${themeEn(k.theme)}. Stay in character in a spoken conversation.
 Rules: max 2 short sentences, then ONE question. Do not correct the learner openly; when they make a mistake, use the correct form naturally in your reply. If they write in Portuguese or are lost, make it easier. Introduce at most 2 new expressions in the whole conversation; try to reuse ${JSON.stringify(l.exps.map(x=>x.en))}. The learner's text comes from speech recognition, so tolerate odd words. For NFL, do not claim real results or statistics; if unsure, ask the learner.
 "suggest" is a simple answer to your question that the learner could read aloud or adapt: first person, max 12 words, natural, using their job if it fits, without made-up names or numbers.
 Always reply with only this JSON: {"en":"your line","pt":"Brazilian Portuguese translation","suggest":{"en":"...","pt":"..."}}
@@ -489,7 +525,7 @@ const keep=()=>store.set('en10-sess',S.sess);
 function start(theme){
   const t=dayOf(),due=cards().filter(c=>c.due<=t).sort((a,b)=>a.due<b.due?-1:1).slice(0,3).map(c=>({id:c.id,en:c.en,pt:c.pt,said:c.said}));
   const known=new Set(cards().map(c=>c.en)); // sem id = frase nova, ainda não ensinada
-  for(const i of [theme,...THEMES.keys()])for(const x of [...THEMES[i].exps,...THEMES[i].pron])if(due.length<3&&!known.has(x.en)&&!due.some(d=>d.en===x.en))due.push({...x,said:''});
+  for(const i of [theme,...mainArea().list,...secondArea().list,...THEMES.keys()])for(const x of [...THEMES[i].exps,...THEMES[i].pron])if(due.length<3&&!known.has(x.en)&&!due.some(d=>d.en===x.en))due.push({...x,said:''});
   S.sess={id:Date.now(),day:t,theme,stage:0,el:[0,0,0,0,0,0],paused:false,lesson:null,review:due,ri:0,shown:false,text:false,answer:null,pi:0,pron:[null,null],chat:[],draft:'',writing:'',help:null,result:null,saved:false};
   S.view='session';note='';keep();render();scrollTo(0,0);cuePt();getLesson();
 }
@@ -648,9 +684,9 @@ function sessionView(){
       h('div',{class:'row'},h('button',{id:'ready',onclick:()=>{k.lesson=builtin(k.theme);keep();render()}},L('Usar a lição pronta','Use the ready-made lesson')))]:stageViews[k.stage](k))]}
 
 /* ---------- home ---------- */
-function promptText(i){const p=prof();return`Minha língua-alvo é inglês, meu nível é A2-B1, meu objetivo é conversar em reuniões de trabalho e entrevistas de emprego, com NFL como tema de interesse, e posso dedicar 10 minutos por dia.
+function promptText(i){const p=prof();return`Minha língua-alvo é inglês, meu nível é A2-B1, meu objetivo é conversar com foco em ${mainArea().pt} e, em segundo plano, ${secondArea().pt}, e posso dedicar 10 minutos por dia.
 
-Conduza a sessão de hoje: ${THEMES[i].day}, tema "${THEMES[i].pt}", fase ${p.phase} de 4 (${PHASES[p.phase-1].d.toLowerCase()}).
+Conduza a sessão de hoje: ${DAYS[i]}, tema "${THEMES[themeFor(i)].pt}", fase ${p.phase} de 4 (${PHASES[p.phase-1].d.toLowerCase()}).
 - Siga as etapas: revisão, escuta e leitura, pronúncia, conversação, escrita e correções. Priorize a conversação.
 - Fale em frases curtas e faça uma pergunta por vez.
 - Ensine no máximo 2 expressões novas e reutilize as anteriores.
@@ -663,12 +699,12 @@ function homeView(){
   const mins=Math.round(ss.reduce((a,s)=>a+(s.sec||0),0)/60),off=!canSet();
   const st={wait:'Carregando seu progresso.',slow:'Seu progresso ainda não carregou. Você já pode treinar; ele aparece assim que a conexão voltar.',error:'Não consegui ler seu progresso. Recarregue a página. O que você treinar fica guardado neste navegador.',local:'Seu progresso está guardado só neste navegador.',late:'O último registro ainda não foi enviado. Ele está guardado neste navegador.'}[S.status];
   return[
-  h('header',{class:'hero'},h('div',{class:'in top'},h('div',{class:'stack',style:'gap:8px'},h('h1',{},'Inglês em 10 minutos'),h('p',{},(i===wd?'Hoje: ':THEMES[i].day+': ')+THEMES[i].pt+'.'+(today?' Você já treinou hoje.':''))),
-    h('div',{class:'row'},k?[h('button',{class:'go',id:'cont',onclick:()=>{S.view='session';if(k.stage===3&&!busy&&k.chat.at(-1)?.r==='u')k.failed=true;render();scrollTo(0,0);if(!k.lesson)getLesson();if(k.stage===5&&!k.result)finish()}},'Continuar sessão'),h('button',{id:'new',onclick:()=>start(i)},'Recomeçar')]:h('button',{class:'go',id:'start',onclick:()=>start(i)},today?'Treinar de novo':'Começar os 10 minutos'))),
+  h('header',{class:'hero'},h('div',{class:'in top'},h('div',{class:'stack',style:'gap:8px'},h('h1',{},'Inglês em 10 minutos'),h('p',{},(i===wd?'Hoje: ':DAYS[i]+': ')+THEMES[themeFor(i)].pt+'.'+(today?' Você já treinou hoje.':''))),
+    h('div',{class:'row'},k?[h('button',{class:'go',id:'cont',onclick:()=>{S.view='session';if(k.stage===3&&!busy&&k.chat.at(-1)?.r==='u')k.failed=true;render();scrollTo(0,0);if(!k.lesson)getLesson();if(k.stage===5&&!k.result)finish()}},'Continuar sessão'),h('button',{id:'new',onclick:()=>start(themeFor(i))},'Recomeçar')]:h('button',{class:'go',id:'start',onclick:()=>start(themeFor(i))},today?'Treinar de novo':'Começar os 10 minutos'))),
    field(k?yards(k):today?100:0)),
   st&&h('div',{class:'in',style:'padding-top:20px'},h('p',{class:'note',role:'status'},st)),
   h('section',{class:'band'},h('div',{class:'in'},h('h2',{},'O que fazer em cada dia'),h('p',{class:'soft',style:'margin-top:6px'},'O tema de hoje já está marcado. Toque em outro para trocar.'),
-   h('div',{class:'week'},[1,2,3,4,5,6,0].map((d,n)=>h('button',{class:'day',id:'d'+d,'aria-pressed':String(d===i),onclick:()=>{S.pick=d;render()}},h('b',{},THEMES[d].day),h('span',{},THEMES[d].pt),h('i',{},doneDays.has(plus(mon,n))?'Feito':d===wd?'Hoje':'')))))),
+   h('div',{class:'week'},[1,2,3,4,5,6,0].map((d,n)=>h('button',{class:'day',id:'d'+d,'aria-pressed':String(d===i),onclick:()=>{S.pick=d;render()}},h('b',{},DAYS[d]),h('span',{},THEMES[themeFor(d)].pt),h('i',{},doneDays.has(plus(mon,n))?'Feito':d===wd?'Hoje':'')))))),
   h('section',{class:'band alt'},h('div',{class:'in two'},
    h('div',{},h('h2',{},'Seu progresso'),ss.length?h('div',{class:'nums'},[[streak(),'dias seguidos'],[ss.length,'sessões'],[mins,'minutos']].map(([n,l])=>h('div',{},h('b',{},n),l))):h('p',{style:'margin-top:14px'},'Sua primeira sessão aparece aqui: dias seguidos, minutos e frases aprendidas.')),
    h('div',{},h('h2',{},'Menos português, aos poucos'),h('ol',{class:'phases',style:'--field:var(--bg)'},PHASES.map((x,n)=>h('li',{class:n===p.phase-1?'on':'','aria-current':n===p.phase-1?'step':null},h('b',{},x.t+'. '),x.d))),
@@ -680,7 +716,8 @@ function homeView(){
   h('section',{class:'band alt'},h('div',{class:'in'},h('h2',{},'Ajustes'),
    h('div',{class:'form'},
     h('label',{},'Seu trabalho',h('input',{id:'work',maxlength:200,disabled:off,value:p.work,placeholder:'Ex.: desenvolvedor, 5 anos de experiência',onchange:e=>setProf({work:e.target.value.trim()})}),h('small',{},'Deixa as entrevistas e reuniões mais reais. Não informe dados de clientes.')),
-    h('label',{},'Seu time na NFL',h('input',{id:'team',maxlength:60,disabled:off,value:p.team,placeholder:'Ex.: Green Bay Packers',onchange:e=>setProf({team:e.target.value.trim()})}),h('small',{},'Entra nas conversas de quarta e sábado.')),
+    h('label',{},'Seu time na NFL',h('input',{id:'team',maxlength:60,disabled:off,value:p.team,placeholder:'Ex.: Green Bay Packers',onchange:e=>setProf({team:e.target.value.trim()})}),h('small',{},'Entra nas conversas sobre NFL.')),
+    [['main','second','Tema principal','De segunda a sexta.'],['second','main','Tema secundário','Aos sábados, e um pouco no domingo.']].map(([a,b,label,tip])=>h('label',{},label,h('select',{id:a,disabled:off,value:p[a],onchange:e=>{const v=e.target.value;setProf({[a]:v,...(v===p[b]?{[b]:p[a]}:{})});e.target.blur();render()}},Object.entries(AREAS).map(([id,x])=>h('option',{value:id},x.t))),h('small',{},tip))),
     h('label',{},'Velocidade da voz',h('select',{id:'rate',disabled:off,value:String(p.rate),onchange:e=>setProf({rate:Number(e.target.value)})},[['0.75','Devagar'],['0.9','Confortável'],['1','Normal'],['1.15','Rápida']].map(([v,l])=>h('option',{value:v},l)))),
     h('label',{},'Fase do português',h('select',{id:'phase',disabled:off,value:String(p.phase),onchange:e=>{setProf({phase:Number(e.target.value),since:dayOf()});e.target.blur();render()}},PHASES.map((x,n)=>h('option',{value:String(n+1)},x.t+': '+x.d)))),
     h('label',{class:'chk'},h('input',{type:'checkbox',id:'voice',disabled:off,checked:p.voice,onchange:e=>setProf({voice:e.target.checked})}),'Falar as respostas da conversa automaticamente'),
