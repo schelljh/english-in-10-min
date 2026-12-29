@@ -79,6 +79,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 Figtree,sans-serif
 .big{font-size:24px;line-height:1.35;font-weight:500}
 .panel{background:var(--field);border-radius:10px;padding:20px;display:grid;gap:14px}
 .line{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px}.line b{color:var(--link)}
+.tick{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;background:var(--turf);color:#fff;font-size:.8em;font-weight:700;line-height:1;vertical-align:.1em}
 .opt{text-align:left;font-weight:500;border:1px solid var(--soft);width:100%}
 .opt.ok{background:var(--turf);border-color:var(--turf);color:#fff}.opt.no{border:2px solid var(--miss);color:var(--miss)}
 .chat{display:grid;gap:12px}
@@ -563,13 +564,18 @@ function micBox(key,onText,onEnd,pre){
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.500" rx="3" fill="currentColor"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21.500M8.500 21.500h7"/>'+(mic.on?'':'<path d="M4 3l16 18"/>')+'</svg>';
   return h('div',{class:'mic'+(mic.on?' on':''),id:'micbox'},b,h('div',{},h('p',{id:'micmsg',role:'status',style:'font-weight:700'},mic.on?L('Estou ouvindo. Fale em inglês e toque para parar.','I’m listening. Speak English, then tap to stop.'):L('Microfone desligado. Toque nele e fale.','Microphone off. Tap it and speak.')),h('div',{class:'seg','aria-hidden':'true'},Array.from({length:14},()=>h('i')))))}
 // frase em inglês com palavras clicáveis; miss marca as que não foram reconhecidas
-const tap=(text,p={},miss=[])=>h('p',{lang:'en',...p,class:(p.class||'')+' tap',onclick:e=>{const w=e.target.closest('.w');if(w)lookup(w.dataset.w,text)}},
-  text.split(' ').map((w,i)=>{const c=w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'');return[c?h('span',{class:'w','data-w':c},miss[i]?h('mark',{},w):w):w,' ']}));
+const tap=(text,p={},miss=[],end)=>h('p',{lang:'en',...p,class:(p.class||'')+' tap',onclick:e=>{const w=e.target.closest('.w');if(w)lookup(w.dataset.w,text)}},
+  text.split(' ').map((w,i)=>{const c=w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'');return[c?h('span',{class:'w','data-w':c},miss[i]?h('mark',{},w):w):w,' ']}),end);
 const tapTip=()=>h('p',{class:'soft small'},L('Não conhece uma palavra? Clique nela para ver o significado.','Don’t know a word? Click it to see the meaning.'));
 const nextBtn=(label,n,main=true)=>h('button',{class:main?'go':'',id:'next',onclick:()=>go(n)},label);
 const NUM='zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const words=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean).map(w=>/^\d+$/.test(w)?NUM[Number(w)]||w:w);
 const missed=(t,heard)=>{const hit=match(t,heard);let n=0;return t.split(' ').map(w=>{const z=words(w).length,ok=hit.slice(n,n+z).every(Boolean);n+=z;return!ok})};
+const full=(t,heard)=>!!heard&&match(t,heard).every(Boolean);
+// frase conferida: sublinha o que faltou ou mostra o ✓ quando tudo foi reconhecido
+const checked=(t,p,heard)=>tap(t,p,heard?missed(t,heard):[],full(t,heard)&&h('span',{class:'tick',role:'img','aria-label':L('Todas as palavras reconhecidas','Every word recognized')},'✓'));
+// ouve a frase t: ao reconhecer tudo, guarda e para sozinho; uma nova tentativa não apaga o ✓
+const checkMic=(key,t,get,set)=>micBox(key,x=>{const e=$('heard');if(e)e.textContent=x;if(!full(t,get())&&full(t,x)){set(x);keep();micStop()}},x=>{if(x&&!full(t,get())){set(x);keep()}});
 const verdict=(t,heard)=>{const a=match(t,heard),n=a.filter(Boolean).length;return h('p',{role:'status'},n===a.length?L('Todas as palavras foram reconhecidas.','Every word was recognized.'):L(`${n} de ${a.length} palavras reconhecidas. Repita as sublinhadas.`,`${n} of ${a.length} words recognized. Repeat the underlined ones.`))};
 function match(target,heard){const a=words(target),b=words(heard),m=a.length,n=b.length,T=Array.from({length:m+1},()=>Array(n+1).fill(0));
   for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)T[i][j]=a[i]===b[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
@@ -582,38 +588,43 @@ const stageViews=[
  k=>{ // revisar
   const c=k.review[k.ri];
   if(!c)return[h('h1',{},L('Revisão feita','Review done')),h('p',{},L('Agora ouça um diálogo novo.','Now listen to a new dialogue.')),h('div',{class:'row'},nextBtn(L('Ir para o diálogo','Go to the dialogue'),1))];
-  const w=c.en.split(' '),ptCue=c.pt&&(prof().phase<3||w.length<4),heard=k.rev||'';
+  const w=c.en.split(' '),ptCue=c.pt&&(prof().phase<3||w.length<4),heard=k.rev||'',good=full(c.en,heard);
   const next=()=>{hush();micKill();note='';k.ri++;k.shown=k.hint=false;k.rev='';keep();render();cuePt()};
-  const speak=micBox('rev',t=>{const e=$('heard');if(e)e.textContent=t},t=>{if(t){k.rev=t;keep()}}),said=h('p',{id:'heard',class:'soft',lang:'en'},heard);
+  const speak=checkMic('rev',c.en,()=>k.rev,x=>{k.rev=x}),said=h('p',{id:'heard',class:'soft',lang:'en'},heard);
   const count=h('p',{class:'soft small'},L(`Frase ${k.ri+1} de ${k.review.length}`,`Phrase ${k.ri+1} of ${k.review.length}`));
   if(!c.id){ // frase nova: ensina antes de cobrar
    const learn=()=>{if(!cards().some(x=>x.en===c.en))save('c'+Date.now(),{kind:'card',en:c.en,pt:c.pt,said:'',box:0,due:plus(dayOf(),1),at:Date.now()});next()};
    return[h('h1',{},L('Frase nova: ouça e repita','New phrase: listen and repeat')),
-    h('div',{class:'panel'},tap(c.en,{class:'big'},heard?missed(c.en,heard):[]),prof().phase<3?h('p',{class:'pt'},c.pt):h('details',{},h('summary',{},'Em português'),h('p',{class:'pt'},c.pt)),
+    h('div',{class:'panel'},checked(c.en,{class:'big'},heard),prof().phase<3?h('p',{class:'pt'},c.pt):h('details',{},h('summary',{},'Em português'),h('p',{class:'pt'},c.pt)),
      h('div',{class:'row'},h('button',{class:'go',id:'hear',onclick:()=>say(both(c))},L('Ouvir','Listen')),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},L('Mais devagar','Slower')),!ptAuto()&&ptBtn(c.pt)),
      speak,said,heard&&verdict(c.en,heard)),
     tapTip(),h('p',{class:'soft'},L('Não precisa decorar agora. A frase volta na revisão a partir de amanhã.','No need to memorize it now. It comes back in your review from tomorrow.')),
-    h('div',{class:'row'},h('button',{class:'go',id:'learn',onclick:learn},L('Continuar','Continue'))),count]}
+    h('div',{class:'row'},h('button',{class:'go',id:'learn',onclick:learn},L('Próximo','Next'))),count]}
   const done=ok=>{const d=S.docs[c.id];
     if(d){const box=ok?Math.min(4,(d.box||0)+1):0;save(c.id,{...d,box,due:plus(dayOf(),ok?[1,3,7,14,30][box]:1)})}
     next()};
+  // com microfone, o ✓ decide se foi acerto; sem ele, a pessoa responde
+  const acts=mic.mode==='off'&&!good?[h('button',{class:'go',id:'hit',onclick:()=>done(true)},L('Acertei','I got it')),h('button',{id:'nope',onclick:()=>done(false)},L('Ainda não','Not yet'))]
+   :[h('button',{class:'go',id:'hit',onclick:()=>done(good||full(c.en,mic.on?mic.text:''))},L('Próximo','Next')),!good&&h('button',{class:'sm',id:'okd',onclick:()=>done(true)},L('Falei certo','I said it right'))];
+  const tip=mic.mode!=='off'&&!good&&h('p',{class:'soft small'},L('Sem o ✓, “Próximo” traz a frase de volta amanhã. Se o microfone errou, use “Falei certo”.','Without the ✓, “Next” brings this phrase back tomorrow. If the microphone got it wrong, use “I said it right”.'));
   if(prof().phase===1&&(S.docs[c.id]?.box||0)<2)return[h('h1',{},'Leia em inglês, em voz alta'), // ainda aprendendo: o inglês fica visível
-   h('div',{class:'panel'},c.pt&&h('p',{},c.pt),tap(c.en,{class:'big',style:'color:var(--link)'},heard?missed(c.en,heard):[]),
+   h('div',{class:'panel'},c.pt&&h('p',{},c.pt),checked(c.en,{class:'big',style:'color:var(--link)'},heard),
     h('div',{class:'row'},h('button',{id:'hear',onclick:()=>say([{text:c.en}])},'Ouvir em inglês'),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},'Mais devagar'),ptBtn(c.pt)),
     speak,said,heard&&verdict(c.en,heard),
     c.said&&h('p',{class:'soft'},'Antes você disse: ',h('del',{lang:'en'},c.said))),
-   h('div',{class:'row'},h('button',{class:'go',id:'hit',onclick:()=>done(true)},'Acertei'),h('button',{id:'nope',onclick:()=>done(false)},'Ainda não')),
+   h('div',{class:'row'},acts),tip,
    tapTip(),h('p',{class:'soft'},'Depois de dois acertos, a frase volta escondida para você tentar de memória.'),count];
+  const shown=k.shown||good; // falou tudo de memória: a resposta aparece sozinha
   return[h('h1',{},ptCue?L('Diga em inglês, em voz alta','Say it in English, out loud'):c.said?'Fix this sentence, out loud':'Complete the sentence, out loud'),
    h('div',{class:'panel'},h('p',{class:'big'},ptCue?c.pt:c.said||cloze(c.en)),
-    k.hint&&!k.shown&&h('p',{class:'note',lang:'en'},w.length>1?w.slice(0,Math.ceil(w.length/2)).join(' ')+' ...':c.en.slice(0,2)+'...'),
-    !k.shown&&speak,said,
-    k.shown&&tap(c.en,{class:'big',style:'color:var(--link)'},heard?missed(c.en,heard):[]),
-    k.shown&&heard&&verdict(c.en,heard),
-    k.shown&&c.said&&ptCue&&h('p',{class:'soft'},L('Antes você disse: ','Before, you said: '),h('del',{lang:'en'},c.said)),
-    h('div',{class:'row'},k.shown?[h('button',{class:'go',id:'hit',onclick:()=>done(true)},L('Acertei','I got it')),h('button',{id:'nope',onclick:()=>done(false)},L('Ainda não','Not yet')),h('button',{class:'sm',onclick:()=>say([{text:c.en}])},L('Ouvir','Listen'))]
+    k.hint&&!shown&&h('p',{class:'note',lang:'en'},w.length>1?w.slice(0,Math.ceil(w.length/2)).join(' ')+' ...':c.en.slice(0,2)+'...'),
+    !shown&&speak,said,
+    shown&&checked(c.en,{class:'big',style:'color:var(--link)'},heard),
+    shown&&heard&&verdict(c.en,heard),
+    shown&&c.said&&ptCue&&h('p',{class:'soft'},L('Antes você disse: ','Before, you said: '),h('del',{lang:'en'},c.said)),
+    h('div',{class:'row'},shown?[acts,h('button',{class:'sm',onclick:()=>say([{text:c.en}])},L('Ouvir','Listen'))]
      :[h('button',{class:'go',id:'show',onclick:()=>{const t=mic.on?mic.text:'';micKill();if(t)k.rev=t;k.shown=true;keep();render()}},L('Mostrar resposta','Show the answer')),!k.hint&&h('button',{id:'hint',onclick:()=>{k.hint=true;render()}},L('Dica','Hint')),ptCue&&ptBtn(c.pt)])),
-   count]},
+   shown&&tip,count]},
  k=>{ // ouvir e ler
   const l=k.lesson,play=slow=>{say([...(ptAuto()&&!slow?[ptLine(l.scene.pt)]:[]),...l.d.map(x=>({text:x.en,voice:x.w?'airy':'buttery'}))],slow)};
   return[h('h1',{lang:'en'},l.title),k.lessonNote&&h('p',{class:'note'},k.lessonNote),h('div',{},tap(l.scene.en),tr(l.scene.pt)),
@@ -625,11 +636,11 @@ const stageViews=[
    k.answer!=null&&h('div',{class:'panel'},h('h3',{},L('Expressões de hoje','Today’s expressions')),l.exps.map(x=>h('div',{},tap(x.en,{style:'font-weight:700'}),tr(x.pt)))),
    h('div',{class:'row'},nextBtn(L('Ir para a pronúncia','Go to pronunciation'),2,k.answer!=null))]},
  k=>{ // repetir
-  const c=k.lesson.pron[k.pi],heard=k.pron[k.pi];
+  const i=k.pi,c=k.lesson.pron[i],heard=k.pron[i];
   return[h('h1',{},L('Ouça e repita','Listen and repeat')),
-   h('div',{class:'panel'},tap(c.en,{class:'big'},heard?missed(c.en,heard):[]),tr(c.pt),
+   h('div',{class:'panel'},checked(c.en,{class:'big'},heard),tr(c.pt),
     h('div',{class:'row'},h('button',{class:heard?'':'go',id:'hear',onclick:()=>say(both(c))},L('Ouvir','Listen')),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},L('Mais devagar','Slower')),!ptAuto()&&ptBtn(c.pt)),
-    micBox('pron',t=>{const e=$('heard');if(e)e.textContent=t},t=>{if(t){k.pron[k.pi]=t;keep()}}),
+    checkMic('pron',c.en,()=>k.pron[i],x=>{k.pron[i]=x}),
     h('p',{id:'heard',class:'soft',lang:'en'},heard||''),
     heard&&verdict(c.en,heard)),
    mic.mode==='off'&&h('p',{class:'soft'},L('Sem microfone aqui: repita em voz alta três vezes.','No microphone here: repeat out loud three times.')),
