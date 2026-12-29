@@ -14,7 +14,8 @@ Single HTML file, no build step. The interface is in Portuguese.
 
 Revisar (1 min), ouvir e ler (2), repetir (1), conversar (4), escrever (1), corrigir (1).
 
-Temas: reuniões de trabalho, entrevistas de emprego e NFL.
+Temas: reuniões de trabalho e desenvolvimento de software como principal, e NFL como
+secundário. Dá para trocar em Ajustes, inclusive por entrevistas de emprego.
 
 O português diminui em 4 fases, conforme o progresso.
 
