@@ -209,6 +209,17 @@ const THEMES=[
  pron:[e2('What happens if they make it?','O que acontece se conseguirem?'),e2('It’s a chance to move the ball.','É uma chance de avançar com a bola.')],
  qs:[e2('I’m new to football. How do teams score points?','Sou nova no futebol americano. Como os times marcam pontos?'),e2('What does the quarterback do?','O que o quarterback faz?'),e2('Why do they kick the ball sometimes?','Por que eles chutam a bola às vezes?'),e2('What should I watch in my first game?','No que devo prestar atenção no meu primeiro jogo?')],
  write:e2('Explain one football rule in simple words.','Explique uma regra do futebol americano com palavras simples.')}];
+// resposta sugerida para cada pergunta pronta, na ordem de THEMES e de qs
+const SUGS=[
+[['It was busy, but I finished my tasks.','Foi corrida, mas terminei minhas tarefas.'],['I learned some new expressions in English.','Aprendi algumas expressões novas em inglês.'],['It was difficult to speak in a meeting.','Foi difícil falar em uma reunião.'],['I want to practice every day.','Quero praticar todos os dias.']],
+[['Yesterday I worked on a new report.','Ontem trabalhei em um relatório novo.'],['Today I’m testing the new screen.','Hoje estou testando a tela nova.'],['It should be ready by Friday.','Deve ficar pronto até sexta.'],['Yes, I need some help with the tests.','Sim, preciso de ajuda com os testes.']],
+[['Sure. I work with software, and I like my job.','Claro. Trabalho com software e gosto do meu trabalho.'],['I build and test new features.','Eu crio e testo novas funcionalidades.'],['I’m good at solving problems.','Tenho facilidade para resolver problemas.'],['I want to learn and grow with a good team.','Quero aprender e crescer com uma boa equipe.']],
+[['Yes, I do. I watch my team every week.','Sim, tenho. Assisto ao meu time toda semana.'],['I like the way they play.','Gosto do jeito como eles jogam.'],['It was a close game, and we won at the end.','Foi um jogo disputado, e ganhamos no fim.'],['I like the quarterback because he stays calm.','Gosto do quarterback porque ele fica calmo.']],
+[['I see your point, but I don’t agree.','Entendo seu ponto, mas não concordo.'],['Because we can have problems later.','Porque podemos ter problemas depois.'],['We can deliver the first part tomorrow.','Podemos entregar a primeira parte amanhã.'],['We can say that we need more time to test.','Podemos dizer que precisamos de mais tempo para testar.']],
+[['Yes. One of our reports was very slow.','Sim. Um dos nossos relatórios era muito lento.'],['First, I looked for the cause.','Primeiro, procurei a causa.'],['Yes, a coworker helped me with the tests.','Sim, um colega me ajudou com os testes.'],['The report became much faster.','O relatório ficou muito mais rápido.']],
+[['They score a touchdown when they reach the end zone.','Eles marcam um touchdown quando chegam à end zone.'],['The quarterback throws the ball to his teammates.','O quarterback lança a bola para os companheiros.'],['They kick the ball to score three points.','Eles chutam a bola para marcar três pontos.'],['Watch the quarterback and follow the ball.','Observe o quarterback e siga a bola.']]];
+THEMES.forEach((t,i)=>{t.qs=t.qs.map((q,n)=>({...q,sug:e2(...SUGS[i][n])}))});
+const sugOf=o=>typeof o?.en==='string'&&o.en.trim()?{en:o.en.trim().slice(0,300),pt:typeof o.pt==='string'?o.pt.trim().slice(0,300):''}:null;
 const builtin=i=>{const t=THEMES[i];return{title:t.title,role:t.role,scene:t.scene,names:t.names,d:t.d.map(([w,en,pt])=>({w,en,pt})),q:{en:t.q[0],opts:t.q[1],a:t.q[2]},exps:t.exps,pron:t.pron,opener:t.qs[0],qs:t.qs,write:t.write,ai:false}};
 
 /* ---------- state ---------- */
@@ -349,13 +360,13 @@ Create today's mini lesson. Theme: ${THEMES[i].en}.
 Avoid repeating these scenarios: ${JSON.stringify(past)}. If natural, reuse one of these phrases the learner is studying: ${JSON.stringify(errs)}.
 Rules: natural spoken American English; short sentences (max 12 words); write numbers as words; Portuguese must be Brazilian. For NFL, use fictional games and correct rules; never state real results, statistics or news.
 Reply with only this JSON:
-{"title":"short scenario title in English","role":"name and job of the person the learner will talk to","scene":{"en":"1 sentence, addressed to the learner","pt":"..."},"names":["speaker 0","speaker 1"],"dialogue":[{"who":0,"en":"...","pt":"..."}],"question":{"en":"comprehension question","options":["a","b","c"],"answer":0},"expressions":[{"en":"...","pt":"..."}],"pronounce":[{"en":"...","pt":"..."}],"opener":{"en":"first thing the role says to the learner, ending in one question","pt":"..."},"writing":{"en":"task for 1-2 sentences","pt":"..."}}
+{"title":"short scenario title in English","role":"name and job of the person the learner will talk to","scene":{"en":"1 sentence, addressed to the learner","pt":"..."},"names":["speaker 0","speaker 1"],"dialogue":[{"who":0,"en":"...","pt":"..."}],"question":{"en":"comprehension question","options":["a","b","c"],"answer":0},"expressions":[{"en":"...","pt":"..."}],"pronounce":[{"en":"...","pt":"..."}],"opener":{"en":"first thing the role says to the learner, ending in one question","pt":"..."},"opener_answer":{"en":"simple answer the learner could read aloud, first person, max 12 words","pt":"..."},"writing":{"en":"task for 1-2 sentences","pt":"..."}}
 dialogue: exactly 6 lines alternating 0 and 1. expressions: exactly 2, taken from the dialogue. pronounce: exactly 2 sentences of 5 to 9 words.`}
 function checkLesson(x){try{
   const s=v=>{if(typeof v!=='string'||!v.trim())throw 0;return v.trim().slice(0,500)},p=o=>({en:s(o.en),pt:s(o.pt)}),two=a=>{if(!Array.isArray(a)||a.length<2)throw 0;return a.slice(0,2)};
   const a=Number(x.question.answer),opts=x.question.options.slice(0,3).map(s);if(opts.length<3||!(a in opts))throw 0;
   if(x.dialogue.length<3)throw 0;
-  return{title:s(x.title),role:s(x.role),scene:p(x.scene),names:two(x.names).map(s),d:x.dialogue.slice(0,8).map(l=>({w:Number(l.who)===1?1:0,...p(l)})),q:{en:s(x.question.en),opts,a},exps:two(x.expressions).map(p),pron:two(x.pronounce).map(p),opener:p(x.opener),write:p(x.writing),ai:true}
+  return{title:s(x.title),role:s(x.role),scene:p(x.scene),names:two(x.names).map(s),d:x.dialogue.slice(0,8).map(l=>({w:Number(l.who)===1?1:0,...p(l)})),q:{en:s(x.question.en),opts,a},exps:two(x.expressions).map(p),pron:two(x.pronounce).map(p),opener:{...p(x.opener),sug:sugOf(x.opener_answer)},write:p(x.writing),ai:true}
 }catch{return null}}
 async function getLesson(){
   const k=S.sess,id=k.id;let l=null,msg='';
@@ -369,14 +380,15 @@ function chatInput(k){
   return[{role:'user',content:`${learner()}
 You are ${l.role}. Scenario: ${l.scene.en} Theme: ${THEMES[k.theme].en}. Stay in character in a spoken conversation.
 Rules: max 2 short sentences, then ONE question. Do not correct the learner openly; when they make a mistake, use the correct form naturally in your reply. If they write in Portuguese or are lost, make it easier. Introduce at most 2 new expressions in the whole conversation; try to reuse ${JSON.stringify(l.exps.map(x=>x.en))}. The learner's text comes from speech recognition, so tolerate odd words. For NFL, do not claim real results or statistics; if unsure, ask the learner.
-Always reply with only this JSON: {"en":"your line","pt":"Brazilian Portuguese translation"}
+"suggest" is a simple answer to your question that the learner could read aloud or adapt: first person, max 12 words, natural, using their job if it fits, without made-up names or numbers.
+Always reply with only this JSON: {"en":"your line","pt":"Brazilian Portuguese translation","suggest":{"en":"...","pt":"..."}}
 Open the conversation now.`},
-  ...k.chat.map(m=>m.r==='a'?{role:'assistant',content:JSON.stringify({en:m.en,pt:m.pt})}:{role:'user',content:m.en})]}
+  ...k.chat.map(m=>m.r==='a'?{role:'assistant',content:JSON.stringify({en:m.en,pt:m.pt,suggest:m.sug||undefined})}:{role:'user',content:m.en})]}
 const seeLast=()=>document.querySelector('.chat')?.lastElementChild?.scrollIntoView({block:'center'});
 async function reply(){
   const k=S.sess;busy=true;note='';render();seeLast();
   let out=null;
-  if(k.offline)out=null;else try{const r=await ai(chatInput(k));if(typeof r?.en==='string'&&r.en.trim())out={r:'a',en:r.en.trim(),pt:String(r.pt||'')};else throw{}}
+  if(k.offline)out=null;else try{const r=await ai(chatInput(k));if(typeof r?.en==='string'&&r.en.trim())out={r:'a',en:r.en.trim(),pt:String(r.pt||''),sug:sugOf(r.suggest)};else throw{}}
   catch(e){if(S.sess!==k){busy=false;return}
     if(/absent|not_granted|sampling_disabled/.test(e?.code||'')){k.offline=true;note=why(e)+' Sigo com perguntas prontas.'}
     else{busy=false;k.failed=true;note=why(e);keep();if(S.view==='session')render();return}}
@@ -406,6 +418,7 @@ async function finish(){
     const r=await ai(`${learner()}
 You are their coach. Review what the learner produced today.
 Conversation: ${JSON.stringify(k.chat.map(m=>({who:m.r==='u'?'learner':'partner',text:m.en})))}
+Answers the app suggested to the learner: ${JSON.stringify(k.chat.filter(m=>m.sug).map(m=>m.sug.en))}. Reading them aloud is allowed: never list a suggested sentence as a mistake, and give a higher score when the learner adapts them or uses their own words.
 Writing task: ${JSON.stringify(k.lesson.write.en)} Learner wrote: ${JSON.stringify(w)}
 Conversation text came from speech recognition: ignore punctuation, capital letters and words that look like transcription errors. Choose at most 3 mistakes, the most important for being understood or sounding natural. If there are fewer real mistakes, return fewer; never invent any. Quote the learner exactly in "said".
 Reply with only JSON: {"errors":[{"said":"...","better":"corrected full sentence","better_pt":"Brazilian Portuguese translation","why_pt":"simple reason in Portuguese, 1 sentence","why_en":"same reason in simple English"}],"phrase":{"en":"1 useful phrase to memorize for this theme","pt":"..."},"good_pt":"1 specific thing they did well","good_en":"same in simple English","score":3}
@@ -548,6 +561,13 @@ const stageViews=[
   const done=ok=>{const d=S.docs[c.id];
     if(d){const box=ok?Math.min(4,(d.box||0)+1):0;save(c.id,{...d,box,due:plus(dayOf(),ok?[1,3,7,14,30][box]:1)})}
     next()};
+  if(prof().phase===1&&(S.docs[c.id]?.box||0)<2)return[h('h1',{},'Leia em inglês, em voz alta'), // ainda aprendendo: o inglês fica visível
+   h('div',{class:'panel'},c.pt&&h('p',{},c.pt),tap(c.en,{class:'big',style:'color:var(--link)'},heard?missed(c.en,heard):[]),
+    h('div',{class:'row'},h('button',{id:'hear',onclick:()=>say([{text:c.en}])},'Ouvir em inglês'),h('button',{id:'hear2',onclick:()=>say([{text:c.en}],true)},'Mais devagar'),ptBtn(c.pt)),
+    speak,said,heard&&verdict(c.en,heard),
+    c.said&&h('p',{class:'soft'},'Antes você disse: ',h('del',{lang:'en'},c.said))),
+   h('div',{class:'row'},h('button',{class:'go',id:'hit',onclick:()=>done(true)},'Acertei'),h('button',{id:'nope',onclick:()=>done(false)},'Ainda não')),
+   tapTip(),h('p',{class:'soft'},'Depois de dois acertos, a frase volta escondida para você tentar de memória.'),count];
   return[h('h1',{},ptCue?L('Diga em inglês, em voz alta','Say it in English, out loud'):c.said?'Fix this sentence, out loud':'Complete the sentence, out loud'),
    h('div',{class:'panel'},h('p',{class:'big'},ptCue?c.pt:c.said||cloze(c.en)),
     k.hint&&!k.shown&&h('p',{class:'note',lang:'en'},w.length>1?w.slice(0,Math.ceil(w.length/2)).join(' ')+' ...':c.en.slice(0,2)+'...'),
@@ -580,10 +600,12 @@ const stageViews=[
    h('p',{class:'soft small'},L('A conferência usa a transcrição automática. Ela mostra se você foi entendido, mas não avalia o sotaque.','This check uses automatic transcription. It shows if you were understood, but it does not rate your accent.')),
    h('div',{class:'row'},k.pi===0?h('button',{id:'p2',class:heard?'go':'',onclick:()=>{hush();micKill();k.pi=1;keep();render()}},L('Segunda frase','Second sentence')):[h('button',{id:'p1',onclick:()=>{hush();micKill();k.pi=0;render()}},L('Primeira frase','First sentence')),nextBtn(L('Ir para a conversa','Go to the conversation'),3)])]},
  k=>{ // conversar
-  const l=k.lesson,ta=h('textarea',{id:'say',rows:2,lang:'en','aria-label':L('Sua resposta em inglês','Your answer in English'),placeholder:mic.mode==='off'?'Type your answer':'Speak or type your answer',value:k.draft,oninput:e=>{k.draft=e.target.value},onkeydown:e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}});
+  const l=k.lesson,sug=!busy&&(prof().phase===1||k.help)&&k.chat.at(-1)?.sug,ta=h('textarea',{id:'say',rows:2,lang:'en','aria-label':L('Sua resposta em inglês','Your answer in English'),placeholder:mic.mode==='off'?'Type your answer':'Speak or type your answer',value:k.draft,oninput:e=>{k.draft=e.target.value},onkeydown:e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}});
   return[h('h1',{lang:'en'},l.role),
    h('div',{class:'chat'},k.chat.map(m=>h('div',{class:'msg'+(m.r==='u'?' u':'')},m.r==='a'?tap(m.en):h('p',{lang:'en'},m.en),m.r==='a'&&tr(m.pt),m.r==='a'&&h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'sm',onclick:()=>say([{text:m.en}],true)},L('Ouvir devagar','Listen slowly')),ptBtn(m.pt)))),
     busy&&h('div',{class:'msg soft',role:'status'},L('Pensando na resposta. O tempo está parado.','Thinking. The clock is stopped.'))),
+   sug&&h('div',{class:'panel',id:'sug'},h('p',{class:'soft small'},L('Resposta sugerida. Leia em voz alta ou troque pelas suas informações.','Suggested answer. Read it out loud or make it your own.')),tap(sug.en,{class:'big'}),tr(sug.pt),
+    h('div',{class:'row'},h('button',{class:'sm',id:'sugh',onclick:()=>say(both(sug))},L('Ouvir','Listen')),h('button',{class:'sm',id:'sugs',onclick:()=>say([{text:sug.en}],true)},L('Mais devagar','Slower')))),
    k.help&&h('div',{class:'note'},h('p',{},k.help.hint),h('p',{lang:'en',style:'font-weight:700'},k.help.starter)),
    k.failed&&!busy?h('div',{class:'row'},h('button',{class:'go',id:'retry',onclick:()=>reply()},L('Tentar de novo','Try again')),h('button',{id:'off',onclick:()=>{k.offline=true;reply()}},L('Usar perguntas prontas','Use ready-made questions'))):
    h('div',{class:'stack'},
